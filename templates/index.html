@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mini SIEM Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<h1>Mini SIEM Dashboard</h1>
+<p><a href="{{ url_for('logout') }}">Logout</a></p>
+<h2>Statistics</h2>
+<p>Total Logs: {{ total_logs }}</p>
+<p>Total Alerts: {{ total_alerts }}</p>
+
+<hr>
+
+<h2>Log Records</h2>
+
+<table border="1">
+    <tr>
+        <th>ID</th>
+        <th>Event Type</th>
+        <th>IP Address</th>
+        <th>Timestamp</th>
+    </tr>
+
+    {% for log in logs %}
+    <tr>
+        <td>{{ log[0] }}</td>
+        <td>{{ log[1] }}</td>
+        <td>{{ log[2] }}</td>
+        <td>{{ log[3] }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<hr>
+
+<h2>Alerts</h2>
+
+<table border="1">
+    <tr>
+        <th>ID</th>
+        <th>IP Address</th>
+        <th>Alert Type</th>
+        <th>Severity</th>
+        <th>Timestamp</th>
+    </tr>
+
+    {% for alert in alerts %}
+    <tr>
+        <td>{{ alert[0] }}</td>
+        <td>{{ alert[1] }}</td>
+        <td>{{ alert[2] }}</td>
+       <td class="{% if alert[3] == 'High' %}alert-high{% endif %}">
+    {{ alert[3] }}
+</td>
+        <td>{{ alert[4] }}</td>
+    </tr>
+    {% endfor %}
+</table>
+<hr>
+<h2>Attack Overview</h2>
+
+<canvas id="attackChart" width="400" height="150"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+const ctx = document.getElementById('attackChart');
+
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: ['Failed Logins', 'Successful Logins'],
+        datasets: [{
+            label: 'Login Attempts',
+            data: [{{ failed_count }}, {{ success_count }}],
+            backgroundColor: ['red', 'green']
+        }]
+    }
+});
+</script>
+</body>
+</html>
