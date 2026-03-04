@@ -1,5 +1,4 @@
 import sqlite3
-import re
 
 LOG_FILE = "logs/sample_logs.txt"
 DB_FILE = "database/siem.db"
@@ -14,26 +13,25 @@ def parse_logs():
         for line in lines:
             line = line.strip()
 
-            # Extract IP using regex
-            ip_match = re.search(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", line)
+            if not line:
+                continue
 
-            if ip_match:
-                ip_address = ip_match.group()
+            # Split line into components
+            try:
+                event_type, ip_address, port = line.split(",")
+            except ValueError:
+                print(f"Skipping invalid log format: {line}")
+                continue
 
-                if "Failed" in line:
-                    event_type = "Failed Login"
-                elif "Successful" in line:
-                    event_type = "Successful Login"
-                else:
-                    event_type = "Unknown"
-
-                cursor.execute("""
-                    INSERT INTO logs (event_type, ip_address)
-                    VALUES (?, ?)
-                """, (event_type, ip_address))
+            # Insert into database
+            cursor.execute("""
+                INSERT INTO logs (event_type, ip_address, port)
+                VALUES (?, ?, ?)
+            """, (event_type.strip(), ip_address.strip(), int(port.strip())))
 
     conn.commit()
     conn.close()
+
     print("Logs inserted successfully!")
 
 if __name__ == "__main__":
