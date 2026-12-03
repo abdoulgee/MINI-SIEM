@@ -1,379 +1,70 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>Mini SIEM Dashboard</title>
-
-<style>
-
-body{
-background:#0f172a;
-color:white;
-font-family:Arial;
-margin:40px;
-}
-
-h1{
-color:#22c55e;
-}
-
-h2{
-margin-top:40px;
-}
-
-table{
-width:100%;
-border-collapse:collapse;
-margin-top:20px;
-}
-
-th,td{
-border:1px solid #334155;
-padding:10px;
-text-align:left;
-}
-
-th{
-background:#1e293b;
-}
-
-.card{
-background:#1e293b;
-padding:20px;
-border-radius:10px;
-width:200px;
-text-align:center;
-}
-
-.stats{
-display:flex;
-gap:20px;
-margin-bottom:30px;
-}
-
-.intel{
-display:flex;
-gap:20px;
-margin-bottom:30px;
-}
-
-canvas{
-background:#1e293b;
-padding:20px;
-border-radius:10px;
-margin-top:20px;
-}
-
-.feed{
-background:#1e293b;
-padding:20px;
-border-radius:10px;
-max-height:200px;
-overflow-y:auto;
-}
-
-</style>
-
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>mini-siem</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-
 <body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      {% include "_mark.html" %}
+      <span class="wordmark">mini-siem</span>
+    </div>
+    <nav class="nav" aria-label="Main">
+      <a href="#/overview" data-route="overview">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        <span class="label">Overview</span></a>
+      <a href="#/alerts" data-route="alerts">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 11V7a4 4 0 1 1 8 0v4l1.2 1.5H2.8L4 11Z" stroke-linejoin="round"/><path d="M6.5 14h3" stroke-linecap="round"/></svg>
+        <span class="label">Alerts</span><span class="count" id="nav-alerts" hidden></span></a>
+      <a href="#/events" data-route="events">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7" stroke-linecap="round"/></svg>
+        <span class="label">Events</span></a>
+      <a href="#/network" data-route="network">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c1.8 1.7 2.6 3.7 2.6 6S9.8 12.3 8 14M8 2C6.2 3.7 5.4 5.7 5.4 8s.8 4.3 2.6 6"/></svg>
+        <span class="label">Network</span></a>
+      <a href="#/blocklist" data-route="blocklist">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m3.8 3.8 8.4 8.4"/></svg>
+        <span class="label">Blocklist</span><span class="count" id="nav-blocks" hidden></span></a>
+      <div class="nav-sep" role="separator"></div>
+      <a href="#/sources" data-route="sources">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="8" cy="4" rx="5.5" ry="2"/><path d="M2.5 4v8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V4M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></svg>
+        <span class="label">Data sources</span></a>
+      <a href="#/settings" data-route="settings">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4.5h5M11 4.5h2M3 11.5h2M8 11.5h5" stroke-linecap="round"/><circle cx="9.5" cy="4.5" r="1.5"/><circle cx="6.5" cy="11.5" r="1.5"/></svg>
+        <span class="label">Settings</span></a>
+    </nav>
+    <div class="sidebar-foot">
+      {% if demo %}<span class="pill warn" title="Demo dataset — no live monitoring">Demo data</span>{% endif %}
+      <a class="health" href="#/sources" id="health"><span class="dot" id="health-dot"></span><span id="health-text">Checking sources…</span></a>
+      <div class="who">
+        <span>{{ user }}</span>
+        <form method="POST" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost btn-sm" type="submit">Sign out</button>
+        </form>
+      </div>
+    </div>
+  </aside>
 
-<h1>Mini SIEM Dashboard</h1>
-
-<a href="/logout" style="color:#a78bfa;">Logout</a>
-
-
-<!-- Threat Level -->
-
-<h2>Network Threat Level</h2>
-
-{% if threat_level == "LOW" %}
-<p style="color:#22c55e;font-size:22px;">LOW 🟢</p>
-
-{% elif threat_level == "MEDIUM" %}
-<p style="color:#f59e0b;font-size:22px;">MEDIUM 🟠</p>
-
-{% else %}
-<p style="color:#ef4444;font-size:22px;">HIGH 🔴</p>
-{% endif %}
-
-
-<hr>
-
-<!-- Attack Intelligence -->
-
-<h2>Attack Intelligence</h2>
-
-<div class="intel">
-
-<div class="card">
-<h3>Top Attacker</h3>
-<p>{{ top_attacker_ip }}</p>
+  <div class="main">
+    {% if default_password %}
+    <div class="banner" role="status">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 1.8 15 14H1L8 1.8Z" stroke-linejoin="round"/><path d="M8 6.5v3.5M8 12v.3" stroke-linecap="round"/></svg>
+      <span>You're using the default password. <a href="#/settings">Change it in Settings</a> before exposing this console.</span>
+    </div>
+    {% endif %}
+    <main class="page" id="page" tabindex="-1"><div class="loading">Loading…</div></main>
+  </div>
 </div>
 
-<div class="card">
-<h3>Most Targeted Port</h3>
-<p>{{ top_port_value }}</p>
-</div>
+<div id="drawer-root"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
-<div class="card">
-<h3>Blocked Attackers</h3>
-<p>{{ blocked_count }}</p>
-</div>
-
-<div class="card">
-<h3>Attack Frequency</h3>
-<p>{{ attack_frequency }} / min</p>
-</div>
-
-</div>
-
-
-<hr>
-
-<!-- Statistics -->
-
-<h2>Statistics</h2>
-
-<div class="stats">
-
-<div class="card">
-<h3>Total Logs</h3>
-<p>{{ total_logs }}</p>
-</div>
-
-<div class="card">
-<h3>Total Alerts</h3>
-<p>{{ total_alerts }}</p>
-</div>
-
-<div class="card">
-<h3>Failed Logins</h3>
-<p>{{ failed_count }}</p>
-</div>
-
-<div class="card">
-<h3>Successful Logins</h3>
-<p>{{ success_count }}</p>
-</div>
-
-</div>
-
-
-<hr>
-
-<!-- Logs -->
-
-<h2>Log Records</h2>
-
-<table>
-
-<tr>
-<th>ID</th>
-<th>Event Type</th>
-<th>IP Address</th>
-<th>Port</th>
-<th>Timestamp</th>
-</tr>
-
-{% for log in logs %}
-
-<tr>
-<td>{{ log[0] }}</td>
-<td>{{ log[1] }}</td>
-<td>{{ log[2] }}</td>
-<td>{{ log[3] }}</td>
-<td>{{ log[4] }}</td>
-</tr>
-
-{% endfor %}
-
-</table>
-
-
-<hr>
-
-<!-- Alerts -->
-
-<h2>Alerts</h2>
-
-<table>
-
-<tr>
-<th>ID</th>
-<th>IP Address</th>
-<th>Alert Type</th>
-<th>Severity</th>
-<th>Timestamp</th>
-</tr>
-
-{% for alert in alerts %}
-
-<tr>
-<td>{{ alert[0] }}</td>
-<td>{{ alert[1] }}</td>
-<td>{{ alert[2] }}</td>
-<td>{{ alert[3] }}</td>
-<td>{{ alert[4] }}</td>
-</tr>
-
-{% endfor %}
-
-</table>
-
-
-<hr>
-
-<!-- Blocked IPs -->
-
-<h2>Blocked IPs</h2>
-
-<table>
-
-<tr>
-<th>ID</th>
-<th>IP Address</th>
-<th>Reason</th>
-<th>Timestamp</th>
-</tr>
-
-{% for ip in blocked_ips %}
-
-<tr>
-<td>{{ ip[0] }}</td>
-<td>{{ ip[1] }}</td>
-<td>{{ ip[2] }}</td>
-<td>{{ ip[3] }}</td>
-</tr>
-
-{% endfor %}
-
-</table>
-
-
-<hr>
-
-<!-- Live Attack Feed -->
-
-<h2>Live Attack Feed</h2>
-
-<div class="feed">
-
-{% for alert in recent_alerts %}
-
-<p>
-[{{ alert[2] }}]
-<strong>{{ alert[0] }}</strong>
-detected from
-<span style="color:#f87171">{{ alert[1] }}</span>
-</p>
-
-{% endfor %}
-
-</div>
-
-
-<hr>
-
-<!-- Charts -->
-
-<h2>Attack Overview</h2>
-
-<canvas id="attackChart"></canvas>
-
-
-<h2>Top Attacking IPs</h2>
-
-<canvas id="ipChart"></canvas>
-
-
-<h2>Most Targeted Ports</h2>
-
-<canvas id="portChart"></canvas>
-
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<script>
-
-document.addEventListener("DOMContentLoaded", function() {
-
-var attackCtx = document.getElementById('attackChart');
-
-new Chart(attackCtx,{
-type:'bar',
-data:{
-labels:['Failed Logins','Successful Logins'],
-datasets:[{
-label:'Login Activity',
-data:[{{ failed_count }},{{ success_count }}],
-backgroundColor:['red','green']
-}]
-}
-});
-
-
-var ipLabels=[
-{% for ip in top_ips %}
-"{{ ip[0] }}",
-{% endfor %}
-];
-
-var ipCounts=[
-{% for ip in top_ips %}
-{{ ip[1] }},
-{% endfor %}
-];
-
-var ipCtx=document.getElementById('ipChart');
-
-new Chart(ipCtx,{
-type:'bar',
-data:{
-labels:ipLabels,
-datasets:[{
-label:'Attack Count',
-data:ipCounts,
-backgroundColor:'orange'
-}]
-}
-});
-
-
-var portLabels=[
-{% for port in top_ports %}
-"{{ port[0] }}",
-{% endfor %}
-];
-
-var portCounts=[
-{% for port in top_ports %}
-{{ port[1] }},
-{% endfor %}
-];
-
-var portCtx=document.getElementById('portChart');
-
-new Chart(portCtx,{
-type:'bar',
-data:{
-labels:portLabels,
-datasets:[{
-label:'Port Attacks',
-data:portCounts,
-backgroundColor:'#3b82f6'
-}]
-}
-});
-
-});
-
-
-// Auto refresh every 5 seconds
-setInterval(function(){
-location.reload();
-},5000);
-
-</script>
-
+<script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

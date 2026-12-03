@@ -1,3 +1,4 @@
-database/siem.db
+database/
 __pycache__/
 *.pyc
+.venv/

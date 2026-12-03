@@ -1,28 +1,53 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>SIEM Login</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · mini-siem</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+  <main class="login">
+    <div class="login-card">
+      <div class="login-brand">
+        {% include "_mark.html" %}
+        <span class="wordmark">mini-siem</span>
+      </div>
 
-<h1>Mini SIEM Login</h1>
+      <h1>Sign in to the console</h1>
+      <p class="lede">Security monitoring for this host and the devices that forward logs to it.</p>
 
-<form method="POST">
-    <p>
-        <input type="text" name="username" placeholder="Username" required>
-    </p>
-    <p>
-        <input type="password" name="password" placeholder="Password" required>
-    </p>
-    <p>
-        <button type="submit">Login</button>
-    </p>
-</form>
+      {% if error %}
+      <div class="form-error" role="alert">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5v4M8 11v.5" stroke-linecap="round"/></svg>
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
 
-{% if error %}
-<p style="color:red;">{{ error }}</p>
-{% endif %}
+      {% if not blocked %}
+      <form method="POST" autocomplete="on">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label class="field">
+          <span>Username</span>
+          <input class="input" type="text" name="username" autocomplete="username" required autofocus
+                 value="{{ request.form.get('username', '') }}">
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input class="input" type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <button class="btn btn-primary" type="submit">Sign in</button>
+      </form>
 
+      {% if demo %}
+      <p class="hint">Demo dataset: sign in with <code>{{ demo_user }}</code> / <code>{{ demo_password }}</code>.</p>
+      {% endif %}
+      {% if show_hint %}
+      <p class="hint">First run: sign in with <code>admin</code> / <code>admin123</code>, then change the password in Settings.</p>
+      {% endif %}
+      <p class="hint">Failed sign-ins are recorded and repeated failures block the source address.</p>
+      {% endif %}
+    </div>
+  </main>
 </body>
 </html>
