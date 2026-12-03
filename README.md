@@ -182,4 +182,3 @@ static/app.js           single-page console
 tests/test_core.py      unit tests
 screenshots/            README images, captured from demo mode
 ```
-# MINI-SIEM
